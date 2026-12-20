@@ -29,11 +29,12 @@ for(const locale of ['en','zh','fr','de','es','it']){
  await page.locator('#topbar .delmar-calendar-relative-panel button').nth(0).click();assert.equal(await page.evaluate(()=>window.__opened.length),1);
  // Explicit date entry selects a native calendar cell, preserving reference replacement.
  await page.locator('#reference .delmar-calendar-relative-panel input').fill('2027-02-12');await page.locator('#reference .delmar-calendar-relative-panel input').press('Enter');await page.waitForFunction(()=>window.__nativePicks.length===2);assert.match((await page.evaluate(()=>window.__nativePicks))[1],/Feb 12 2027/);
- const box=await page.locator('#topbar .DayPicker-Day').first().boundingBox();await page.mouse.move(box.x+5,box.y+5);await page.locator('#delmar-calendar-tooltip').waitFor();
+ // Wait for the preview runner's async decoration; use Playwright hit testing rather than raw coordinates that can hit an overlapping control.
+ const cell=page.locator('#topbar .DayPicker-Day').first();await cell.locator('.delmar-cal-day').waitFor({state:'attached'});await cell.hover({position:{x:2,y:2}});await page.locator('#delmar-calendar-tooltip').waitFor();
  // Within-cell children retain one tooltip; pointer exit removes it immediately.
- await page.mouse.move(box.x+box.width/2,box.y+box.height/2);assert.equal(await page.locator('#delmar-calendar-tooltip').count(),1);await page.mouse.move(1350,950);assert.equal(await page.locator('#delmar-calendar-tooltip').count(),0);
+ await cell.locator('.bp3-datepicker-day-wrapper').hover();assert.equal(await page.locator('#delmar-calendar-tooltip').count(),1);await page.mouse.move(1350,950);assert.equal(await page.locator('#delmar-calendar-tooltip').count(),0);
  for(const close of ['blur','scroll','Escape','remove']){
-  const cell=await page.locator('#topbar .DayPicker-Day').first().boundingBox();await page.mouse.move(cell.x+4,cell.y+4);await page.locator('#delmar-calendar-tooltip').waitFor();
+  await cell.hover();await page.locator('#delmar-calendar-tooltip').waitFor();
   await page.evaluate(close=>{if(close==='blur')window.dispatchEvent(new Event('blur'));else if(close==='scroll')document.dispatchEvent(new Event('scroll'));else if(close==='Escape')document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));else document.getElementById('topbar').remove();},close);
   await page.locator('#delmar-calendar-tooltip').waitFor({state:'detached'});await page.mouse.move(1350,950);
  }
