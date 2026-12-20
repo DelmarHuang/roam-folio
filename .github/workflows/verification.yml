@@ -40,4 +40,6 @@ jobs:
       - run: npm run check:interaction
       - run: npm run check:settings-browser
       - run: npm run check:calendar-browser
-      - run: npm run check:toolbar
+      - name: Run independent toolbar check
+        if: success() || failure()
+        run: npm run check:toolbar
