@@ -1,0 +1,43 @@
+name: Verification
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  core:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm run check
+      - run: npm run check:calendar-dom
+      - run: npm run check:review
+      - run: npm run check:carry
+      - run: npm run check:desk
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm install --no-save --package-lock=false playwright@1.58.2 react@18.3.1 react-dom@18.3.1 esbuild@0.25.0
+      - run: npx --no-install playwright install --with-deps chromium
+      - name: Configure browser
+        run: echo "FOLIO_TEST_CHROMIUM=$(node -p "require('playwright').chromium.executablePath()")" >> "$GITHUB_ENV"
+      - run: npm run build
+      - run: npm run check:layout
+      - run: npm run check:interaction
+      - run: npm run check:settings-browser
+      - run: npm run check:calendar-browser
+      - run: npm run check:toolbar
